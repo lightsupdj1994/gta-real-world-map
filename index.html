@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>REAL WORLD • GTA COLOR GRADE</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--gold:#e6bd63;--ink:#08120f;--glass:rgba(5,15,13,.88)}*{box-sizing:border-box}html,body,#map{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}#map{background:#b9c8b7}.leaflet-tile{filter:saturate(.78) contrast(1.08) brightness(.88) sepia(.08)}.leaflet-control-attribution{background:rgba(7,14,12,.72)!important;color:#c5c9bf!important}.leaflet-control-attribution a{color:#e6bd63!important}
+.panel{position:absolute;z-index:1000;top:14px;left:14px;right:14px;max-width:610px;background:var(--glass);color:#f2eee4;border:1px solid rgba(230,189,99,.42);border-radius:20px;padding:15px 16px;box-shadow:0 12px 36px #0005;backdrop-filter:blur(10px)}h1{font-size:clamp(16px,4vw,22px);letter-spacing:.09em;margin:0 0 6px;color:var(--gold)}.sub{font-size:13px;color:#c7c8be;margin-bottom:12px}.controls{display:flex;gap:8px;flex-wrap:wrap}.controls button,.search button{border:1px solid #c99e4a;background:#17211d;color:#f5e9c9;border-radius:12px;padding:10px 13px;font-weight:700;cursor:pointer}.controls button:active,.search button:active{background:#39483e}.search{display:flex;gap:7px;margin-top:9px}.search input{min-width:0;flex:1;border-radius:11px;border:1px solid #647267;background:#111b17;color:#fff;padding:10px;font-size:15px}.notice{margin-top:9px;font-size:12px;color:#d4c9a7;min-height:16px}.credit{position:absolute;z-index:999;bottom:12px;left:12px;color:#eee;background:#06100dcc;padding:7px 10px;border-radius:9px;font-size:11px;letter-spacing:.04em}
+</style></head><body><div id="map"></div>
+<div class="panel"><h1>REAL WORLD • GTA COLOR GRADE</h1><div class="sub">Valódi térkép, videojátékos színvilág. Mozgasd, zoomolj, vagy keress egy helyet.</div><div class="controls"><button id="szeged">Szeged</button><button id="locate">Hol vagyok?</button><button id="style">Stílus váltása</button></div><div class="search"><input id="query" placeholder="Hely vagy cím keresése…"><button id="search">Keresés</button></div><div id="notice" class="notice">A GPS használatához engedélyezd a helyadatokat.</div></div>
+<div class="credit">REAL WORLD MAP • Leaflet | OpenStreetMap</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+const map=L.map('map',{zoomControl:true}).setView([46.253,20.141],16);
+const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'Map data © OpenStreetMap contributors'}).addTo(map);
+let marker=null,mode=0;const notice=document.getElementById('notice');
+function msg(s){notice.textContent=s}
+function pin(lat,lon,label){if(marker)map.removeLayer(marker);marker=L.marker([lat,lon]).addTo(map).bindPopup(label).openPopup()}
+document.getElementById('szeged').onclick=()=>{map.setView([46.253,20.141],16);msg('Szeged központjára állítva.')};
+document.getElementById('locate').onclick=()=>{if(!navigator.geolocation){msg('A böngésző nem támogatja a GPS-t.');return}msg('Helymeghatározás folyamatban…');navigator.geolocation.getCurrentPosition(p=>{let lat=p.coords.latitude,lon=p.coords.longitude;map.setView([lat,lon],17);pin(lat,lon,'Itt vagy (GPS)');msg('Helymeghatározás sikerült! Pontosság: '+Math.round(p.coords.accuracy)+' m')},e=>{let m={1:'Helyengedély megtagadva. A Chrome és a webhely helyengedélyét is ellenőrizd.',2:'A hely nem állapítható meg. Próbáld újra, GPS legyen bekapcsolva.',3:'A helymeghatározás időtúllépés miatt leállt. Próbáld újra.'};msg(m[e.code]||'Helymeghatározási hiba: '+e.message)},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
+document.getElementById('style').onclick=()=>{mode=(mode+1)%3;tiles.setUrl(['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png','https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'][mode]);msg(['GTA-s színezés','Humanitarian térkép','Sötét térkép'][mode]+' stílus kiválasztva.')};
+async function search(){let q=document.getElementById('query').value.trim();if(!q)return;msg('Keresés…');try{let r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));let a=await r.json();if(!a.length){msg('Nem találtam ilyen helyet.');return}map.setView([+a[0].lat,+a[0].lon],17);pin(+a[0].lat,+a[0].lon,a[0].display_name);msg('Találat: '+a[0].display_name)}catch(e){msg('A keresés nem sikerült. Ellenőrizd az internetkapcsolatot.')}}
+document.getElementById('search').onclick=search;document.getElementById('query').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+</script></body></html>
